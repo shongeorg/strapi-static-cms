@@ -1,0 +1,27 @@
+{
+  "kind": "collectionType",
+  "collectionName": "dog_attrs",
+  "info": {
+    "singularName": "dog-attr",
+    "pluralName": "dog-attrs",
+    "displayName": "dog-attr"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    },
+    "dog_category": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::dog-category.dog-category",
+      "inversedBy": "dog_attrs"
+    }
+  }
+}
