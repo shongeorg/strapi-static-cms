@@ -216,6 +216,9 @@ main { min-height: 60vh; padding-block: 1.5rem 4rem; }
 }
 
 .prose { max-width: 76ch; }
+/* Detail pages use the full shell width; only long-form reading pages stay narrow. */
+.prose.prose-wide { max-width: none; }
+.prose.prose-wide .lead { max-width: none; }
 .prose h2 { margin-top: 2rem; }
 .prose h3 { margin-top: 1.5rem; }
 .prose blockquote {

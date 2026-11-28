@@ -1,0 +1,229 @@
+/* Shared Dogpedia UI styles for all Ionic screens. */
+ion-toolbar {
+  --background: var(--app-surface);
+  --color: var(--ion-text-color);
+  --border-color: var(--app-border);
+}
+
+ion-header::after {
+  background-image: none;
+}
+
+ion-title {
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+ion-content {
+  --background: var(--ion-background-color);
+  --color: var(--ion-text-color);
+}
+
+.page {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  padding-bottom: 2rem;
+}
+
+.card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.card h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 0.9rem;
+  letter-spacing: -0.01em;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.eyebrow {
+  color: var(--ion-color-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 0.35rem;
+}
+
+.muted {
+  color: var(--app-muted);
+}
+
+ion-searchbar.searchbar {
+  --background: var(--app-surface);
+  --color: var(--ion-text-color);
+  --placeholder-color: var(--app-muted);
+  --icon-color: var(--ion-color-primary);
+  --box-shadow: 0 1px 4px rgb(24 35 44 / 6%);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  padding-inline: 0;
+  margin-bottom: 1rem;
+}
+
+ion-segment {
+  --background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 3px;
+  min-height: 44px;
+}
+
+ion-segment-button {
+  --color: var(--app-muted);
+  --color-checked: var(--ion-color-primary);
+  --indicator-color: var(--app-surface-soft);
+  --border-radius: 9px;
+  --margin-top: 0;
+  --margin-bottom: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  min-height: 36px;
+}
+
+ion-select,
+ion-input,
+ion-textarea {
+  --background: var(--app-surface);
+  --border-color: var(--app-border);
+  --border-radius: 10px;
+  --padding-start: 0.75rem;
+  --padding-end: 0.75rem;
+  font-size: 0.94rem;
+}
+
+ion-item.field-item {
+  --background: transparent;
+  --color: var(--ion-text-color);
+  --border-color: var(--app-border);
+  padding-inline: 0;
+}
+
+ion-list[inset] {
+  --background: var(--app-surface);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  margin: 0 0 1rem;
+  overflow: hidden;
+  padding-inline: 0;
+}
+
+ion-item[button]::part(native) {
+  --border-radius: 0;
+}
+
+ion-badge {
+  --color: var(--ion-color-primary-contrast);
+  --background: var(--ion-color-primary);
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  text-transform: uppercase;
+}
+
+ion-badge.status-draft {
+  --background: var(--app-warn);
+  --color: #ffffff;
+}
+
+ion-chip {
+  --background: var(--app-surface-soft);
+  --color: var(--ion-color-primary);
+  border-color: transparent;
+  font-size: 0.8rem;
+  font-weight: 650;
+  margin: 0;
+}
+
+ion-button {
+  --border-radius: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+ion-button.action-button {
+  --box-shadow: 0 3px 10px rgb(20 93 86 / 20%);
+  height: 48px;
+  margin-top: 0.25rem;
+}
+
+ion-tab-bar {
+  --background: var(--app-surface);
+  --color: var(--app-muted);
+  --color-selected: var(--ion-color-primary);
+  border-top: 1px solid var(--app-border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+ion-tab-button {
+  --color-selected: var(--ion-color-primary);
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+ion-alert,
+ion-toast,
+ion-modal,
+ion-popover {
+  --color: var(--ion-text-color);
+  --background: var(--app-surface);
+}
+
+.state {
+  display: grid;
+  place-items: center;
+  padding: 3rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--app-muted);
+}
+
+.empty-state strong {
+  display: block;
+  color: var(--ion-text-color);
+  margin-bottom: 0.25rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.6rem;
+}
+
+.section-heading h2 {
+  font-size: 1rem;
+  font-weight: 750;
+  margin: 0;
+}
+
+.count-pill {
+  background: var(--app-surface-soft);
+  color: var(--ion-color-primary);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  white-space: nowrap;
+}

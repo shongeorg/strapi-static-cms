@@ -4,7 +4,7 @@
 
 | Система | Логін | Пароль | Де використовується |
 | --- | --- | --- | --- |
-| Strapi admin (`http://localhost:1337/admin`) | `admin@admin.com` | `Admin1qwerty` | Вхід в адмінку; seed-скрипт створює тимчасовий API-токен через цей обліковий запис |
+| Strapi admin (`http://localhost:1337/admin`) | `admin@admin.com` | `Admin1qwerty` | Вхід в адмінку та в мобільний застосунок `mobile-app` (редактор контенту) |
 
 Облікові записи існують у локальній базі в Docker-томі `db-data`. Якщо том буде видалено, адміна треба створити заново через форму реєстрації на `/admin`.
 
@@ -23,4 +23,5 @@
 docker compose up -d --build
 node scripts/seed-strapi.mjs          # заповнити Strapi даними EN/UK і опублікувати
 cd frontend && npm run build          # перегенерувати статичні сторінки з Strapi
+cd mobile-app && npm run dev          # Ionic Vue: перегляд сайту + редактор (логін з таблиці вище)
 ```
