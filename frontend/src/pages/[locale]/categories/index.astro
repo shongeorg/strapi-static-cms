@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getCategories, getBreeds, categoryLabel } from '../../../lib/content';
+import { imageUrl } from '../../../lib/strapi';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: { locale, categories: await getCategories(locale), breeds: await getBreeds(locale) },
+  })));
+}
+
+interface Props { locale: Locale; categories: any[]; breeds: any[] }
+const { locale, categories, breeds } = Astro.props;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'categories.title')}
+  description={t(locale, 'categories.subtitle')}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.categories') },
+  ]}
+>
+  <h1>{t(locale, 'categories.title')}</h1>
+  <p class="lead">{t(locale, 'categories.subtitle')}</p>
+  <div class="grid cards">
+    {categories.map((category) => {
+      const count = breeds.filter((breed) => categoryLabel(breed, categories) === category.title).length;
+      const image = imageUrl(category.cover);
+      return (
+        <article class="card">
+          <a class="card-link" href={localePath(locale, `/categories/${category.slug}/`)}>
+            <div class="card-media" aria-hidden={image ? undefined : 'true'}>
+              {image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <span class="card-emoji">🐾</span>}
+            </div>
+            <div class="card-body">
+              <p class="eyebrow">{count} {t(locale, 'nav.breeds').toLowerCase()}</p>
+              <h2>{category.title}</h2>
+              <p class="card-excerpt">{category.description}</p>
+              <span class="read-more">{t(locale, 'action.read')} →</span>
+            </div>
+          </a>
+        </article>
+      );
+    })}
+  </div>
+</BaseLayout>

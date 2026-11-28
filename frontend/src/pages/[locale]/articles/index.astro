@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getArticles } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: { locale, articles: await getArticles(locale) },
+  })));
+}
+
+interface Props { locale: Locale; articles: any[] }
+const { locale, articles } = Astro.props;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'articles.title')}
+  description={t(locale, 'articles.subtitle')}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.articles') },
+  ]}
+>
+  <h1>{t(locale, 'articles.title')}</h1>
+  <p class="lead">{t(locale, 'articles.subtitle')}</p>
+  <div class="grid cards">
+    {articles.map((article) => <ArticleCard article={article} locale={locale} section="articles" />)}
+  </div>
+</BaseLayout>

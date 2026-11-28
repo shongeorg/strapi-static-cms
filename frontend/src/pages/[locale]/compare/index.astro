@@ -1,0 +1,159 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getBreeds } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: { locale, breeds: await getBreeds(locale) },
+  })));
+}
+
+interface Props { locale: Locale; breeds: any[] }
+const { locale, breeds } = Astro.props;
+const data = breeds.map((breed) => ({
+  slug: breed.slug,
+  title: breed.title || breed.name || breed.slug,
+  origin: breed.origin || '—',
+  size: breed.size || '—',
+  weightKg: breed.weightKg ?? '—',
+  heightCm: breed.heightCm ?? '—',
+  lifeSpan: breed.lifeSpan || '—',
+  energy: typeof breed.energy === 'number' ? `${breed.energy}/5` : '—',
+  kids: typeof breed.goodWithKids === 'boolean' ? (breed.goodWithKids ? '✓' : '—') : '—',
+  temperaments: Array.isArray(breed.temperaments) ? breed.temperaments.join(', ') : '—',
+}));
+
+const labels = {
+  origin: locale === 'uk' ? 'Походження' : 'Origin',
+  size: locale === 'uk' ? 'Розмір' : 'Size',
+  weight: locale === 'uk' ? 'Вага' : 'Weight (kg)',
+  height: locale === 'uk' ? 'Висота' : 'Height (cm)',
+  life: locale === 'uk' ? 'Тривалість життя' : 'Life span',
+  energy: t(locale, 'picker.energy'),
+  kids: t(locale, 'picker.kids'),
+  temperaments: locale === 'uk' ? 'Характер' : 'Temperament',
+  hint: t(locale, 'compare.hint'),
+};
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'compare.title')}
+  description={t(locale, 'compare.subtitle')}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.compare') },
+  ]}
+>
+  <h1>{t(locale, 'compare.title')}</h1>
+  <p class="lead">{t(locale, 'compare.subtitle')}</p>
+
+  <search>
+    <form class="tool-form" id="compare-form" method="get" aria-labelledby="compare-heading">
+      <h2 id="compare-heading" class="visually-hidden">{t(locale, 'compare.title')}</h2>
+      <div class="field">
+        <label for="compare-a">{t(locale, 'compare.first')}</label>
+        <select id="compare-a" name="a" required>
+          <option value="">—</option>
+          {data.map((breed) => <option value={breed.slug}>{breed.title}</option>)}
+        </select>
+      </div>
+      <div class="field">
+        <label for="compare-b">{t(locale, 'compare.second')}</label>
+        <select id="compare-b" name="b" required>
+          <option value="">—</option>
+          {data.map((breed) => <option value={breed.slug}>{breed.title}</option>)}
+        </select>
+      </div>
+      <div class="field"><button class="button" type="submit">{t(locale, 'action.compare')}</button></div>
+    </form>
+  </search>
+
+  <div id="compare-result" aria-live="polite"></div>
+  <p class="hint" id="compare-hint">{labels.hint}</p>
+</BaseLayout>
+
+<script is:inline define:vars={{ breedData: data, labels }}>
+  (() => {
+    const form = document.querySelector('#compare-form');
+    const selectA = document.querySelector('#compare-a');
+    const selectB = document.querySelector('#compare-b');
+    const result = document.querySelector('#compare-result');
+    const hint = document.querySelector('#compare-hint');
+    if (!form || !selectA || !selectB || !result) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('a') && selectA.querySelector(`option[value="${CSS.escape(params.get('a'))}"]`)) {
+      selectA.value = params.get('a');
+    }
+    if (params.get('b') && selectB.querySelector(`option[value="${CSS.escape(params.get('b'))}"]`)) {
+      selectB.value = params.get('b');
+    }
+
+    const rows = [
+      ['origin', 'origin'],
+      ['size', 'size'],
+      ['weight', 'weightKg'],
+      ['height', 'heightCm'],
+      ['life', 'lifeSpan'],
+      ['energy', 'energy'],
+      ['kids', 'kids'],
+      ['temperaments', 'temperaments'],
+    ];
+
+    const render = () => {
+      const left = breedData.find((breed) => breed.slug === selectA.value);
+      const right = breedData.find((breed) => breed.slug === selectB.value);
+      result.replaceChildren();
+      if (!left || !right || left.slug === right.slug) {
+        hint.hidden = false;
+        return;
+      }
+      hint.hidden = true;
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      const table = document.createElement('table');
+      const caption = document.createElement('caption');
+      caption.textContent = `${left.title} — ${right.title}`;
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['', left.title, right.title].forEach((value, index) => {
+        const cell = document.createElement(index === 0 ? 'th' : 'th');
+        cell.textContent = value;
+        cell.scope = index === 0 ? 'col' : 'col';
+        headRow.append(cell);
+      });
+      thead.append(headRow);
+      const tbody = document.createElement('tbody');
+      rows.forEach(([labelKey, field]) => {
+        const row = document.createElement('tr');
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = labels[labelKey];
+        const a = document.createElement('td');
+        a.textContent = left[field];
+        const b = document.createElement('td');
+        b.textContent = right[field];
+        row.append(heading, a, b);
+        tbody.append(row);
+      });
+      table.append(caption, thead, tbody);
+      wrap.append(table);
+      result.append(wrap);
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      render();
+      const url = new URL(window.location.href);
+      url.searchParams.set('a', selectA.value);
+      url.searchParams.set('b', selectB.value);
+      window.history.replaceState({}, '', url);
+    });
+    selectA.addEventListener('change', render);
+    selectB.addEventListener('change', render);
+    render();
+  })();
+</script>

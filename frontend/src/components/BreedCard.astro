@@ -1,0 +1,33 @@
+---
+import type { Locale } from '../lib/i18n';
+import { t, localePath } from '../lib/i18n';
+import { imageUrl } from '../lib/strapi';
+
+interface Props {
+  breed: any;
+  locale: Locale;
+  categoryTitle?: string;
+}
+const { breed, locale, categoryTitle } = Astro.props;
+const title = breed.title || breed.name || '—';
+const image = imageUrl(breed.cover);
+---
+
+<article class="card breed-card">
+  <a class="card-link" href={localePath(locale, `/breeds/${breed.slug}/`)}>
+    <div class="card-media" aria-hidden={image ? undefined : 'true'}>
+      {image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <span class="card-emoji">🐕</span>}
+    </div>
+    <div class="card-body">
+      <p class="eyebrow">{categoryTitle || breed.origin || ''}</p>
+      <h3>{title}</h3>
+      <p class="card-excerpt">{breed.description}</p>
+      <ul class="tag-list">
+        {breed.size && <li>{breed.size}</li>}
+        {breed.lifeSpan && <li>{breed.lifeSpan}</li>}
+        {typeof breed.energy === 'number' && <li>{t(locale, 'picker.energy')}: {breed.energy}/5</li>}
+      </ul>
+      <span class="read-more">{t(locale, 'action.read')} <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+</article>

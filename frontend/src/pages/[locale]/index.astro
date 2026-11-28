@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../components/BaseLayout.astro';
+import BreedCard from '../../components/BreedCard.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { locales, t, localePath, type Locale } from '../../lib/i18n';
+import { getSiteSettings, getBreeds, getArticles, getCategories, categoryLabel } from '../../lib/content';
+import { imageUrl, seoOf } from '../../lib/strapi';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: {
+      locale,
+      settings: await getSiteSettings(locale),
+      breeds: await getBreeds(locale),
+      articles: await getArticles(locale),
+      categories: await getCategories(locale),
+    },
+  })));
+}
+
+interface Props {
+  locale: Locale;
+  settings: any;
+  breeds: any[];
+  articles: any[];
+  categories: any[];
+}
+const { locale, settings, breeds, articles, categories } = Astro.props;
+const seo = seoOf(settings);
+const heroImage = imageUrl(settings?.heroCover);
+---
+
+<BaseLayout locale={locale} title={settings?.siteTitle || 'Dogpedia'} description={settings?.tagline || seo.description} image={heroImage}>
+  <section class="hero">
+    <p class="eyebrow">{t(locale, 'home.heroKicker')}</p>
+    <h1>{settings?.heroTitle || settings?.tagline || 'Dogpedia'}</h1>
+    <p>{settings?.heroText}</p>
+    <div class="hero-actions">
+      <a class="button" href={localePath(locale, '/breed-picker/')}>{t(locale, 'nav.picker')}</a>
+      <a class="button secondary" href={localePath(locale, '/breeds/')}>{t(locale, 'home.allBreeds')}</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="featured-heading">
+    <div class="section-head">
+      <h2 id="featured-heading">{t(locale, 'home.featured')}</h2>
+      <a href={localePath(locale, '/breeds/')}>{t(locale, 'home.allBreeds')} →</a>
+    </div>
+    <div class="grid cards">
+      {breeds.slice(0, 3).map((breed) => (
+        <BreedCard breed={breed} locale={locale} categoryTitle={categoryLabel(breed, categories)} />
+      ))}
+    </div>
+  </section>
+
+  <section aria-labelledby="groups-heading">
+    <h2 id="groups-heading">{t(locale, 'home.explore')}</h2>
+    <ul class="pill-list">
+      {categories.map((category) => (
+        <li><a href={localePath(locale, `/categories/${category.slug}/`)}>{category.title}</a></li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="latest-heading">
+    <div class="section-head">
+      <h2 id="latest-heading">{t(locale, 'home.latest')}</h2>
+      <a href={localePath(locale, '/articles/')}>{t(locale, 'nav.articles')} →</a>
+    </div>
+    <div class="grid cards">
+      {articles.slice(0, 3).map((article) => (
+        <ArticleCard article={article} locale={locale} section="articles" />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

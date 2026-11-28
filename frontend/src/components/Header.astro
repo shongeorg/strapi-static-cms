@@ -1,0 +1,114 @@
+---
+import { t, type Locale, localeSwitch } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  path: string;
+}
+const { locale, path } = Astro.props;
+
+const items = [
+  ['breeds', 'nav.breeds'],
+  ['categories', 'nav.categories'],
+  ['articles', 'nav.articles'],
+  ['health', 'nav.health'],
+  ['nutrition', 'nav.nutrition'],
+  ['training', 'nav.training'],
+  ['glossary', 'nav.glossary'],
+  ['compare', 'nav.compare'],
+  ['breed-picker', 'nav.picker'],
+  ['calculators', 'nav.calculators'],
+] as const;
+
+const languages = localeSwitch(locale, path);
+const isActive = (segment: string) => path.includes(`/${segment}`);
+---
+
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href={`/${locale}/`} aria-label="Dogpedia — home">
+      <span class="brand-mark" aria-hidden="true">🐾</span>
+      <span>Dogpedia</span>
+    </a>
+
+    <button
+      class="nav-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+      aria-label={t(locale, 'nav.menu')}
+    >
+      <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+
+    <nav class="primary-nav" id="primary-nav" aria-label={t(locale, 'nav.menu')}>
+      <ul>
+        <li><a href={`/${locale}/`} aria-current={path === `/${locale}/` ? 'page' : undefined}>{t(locale, 'nav.home')}</a></li>
+        {items.map(([segment, key]) => (
+          <li>
+            <a href={`/${locale}/${segment}/`} aria-current={isActive(segment) ? 'page' : undefined}>
+              {t(locale, key)}
+            </a>
+          </li>
+        ))}
+        <li class="language-switch-mobile" aria-label={t(locale, 'site.language')}>
+          {languages.map((entry) => (
+            <a
+              href={entry.path}
+              hreflang={entry.locale}
+              lang={entry.locale}
+              aria-label={`${entry.locale.toUpperCase()} — ${entry.locale === 'en' ? 'English version' : 'Українська версія'}`}
+              aria-current={entry.locale === locale ? 'true' : undefined}
+            >{entry.locale.toUpperCase()}</a>
+          ))}
+        </li>
+      </ul>
+    </nav>
+
+    <div class="language-switch" aria-label={t(locale, 'site.language')}>
+      {languages.map((entry) => (
+        <a
+          href={entry.path}
+          hreflang={entry.locale}
+          lang={entry.locale}
+          aria-label={`${entry.locale.toUpperCase()} — ${entry.locale === 'en' ? 'English version' : 'Українська версія'}`}
+          aria-current={entry.locale === locale ? 'true' : undefined}
+        >
+          {entry.locale.toUpperCase()}
+        </a>
+      ))}
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const button = document.querySelector('.nav-toggle');
+    const nav = document.querySelector('#primary-nav');
+    if (!button || !nav) return;
+
+    const setOpen = (open) => {
+      button.setAttribute('aria-expanded', String(open));
+      nav.classList.toggle('is-open', open);
+    };
+
+    button.addEventListener('click', () => {
+      setOpen(button.getAttribute('aria-expanded') !== 'true');
+    });
+
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) setOpen(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        button.focus();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 1024) setOpen(false);
+    });
+  })();
+</script>

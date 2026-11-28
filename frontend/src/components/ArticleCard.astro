@@ -1,0 +1,27 @@
+---
+import type { Locale } from '../lib/i18n';
+import { t, localePath } from '../lib/i18n';
+import { imageUrl } from '../lib/strapi';
+
+interface Props {
+  article: any;
+  locale: Locale;
+  section: string;
+}
+const { article, locale, section } = Astro.props;
+const image = imageUrl(article.cover);
+---
+
+<article class="card article-card">
+  <a class="card-link" href={localePath(locale, `/${section}/${article.slug}/`)}>
+    <div class="card-media" aria-hidden={image ? undefined : 'true'}>
+      {image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <span class="card-emoji">📘</span>}
+    </div>
+    <div class="card-body">
+      <p class="eyebrow">{article.severity || article.lifeStage || article.difficulty || article.category || ''}</p>
+      <h3>{article.title || article.term}</h3>
+      <p class="card-excerpt">{article.excerpt || article.summary}</p>
+      <span class="read-more">{t(locale, 'action.read')} <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+</article>

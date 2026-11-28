@@ -1,0 +1,69 @@
+name: dogpedia
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: dogpedia-db
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dogpedia}
+      POSTGRES_USER: ${POSTGRES_USER:-dogpedia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dogpedia_password}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dogpedia} -d ${POSTGRES_DB:-dogpedia}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - dogpedia
+
+  cms:
+    build:
+      context: ./cms
+      dockerfile: Dockerfile
+      target: development
+    container_name: dogpedia-cms
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 1337
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: dogpedia-db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${POSTGRES_DB:-dogpedia}
+      DATABASE_USERNAME: ${POSTGRES_USER:-dogpedia}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-local_dogpedia_password}
+      DATABASE_SCHEMA: public
+      DATABASE_SSL: "false"
+    ports:
+      - "${CMS_PORT:-1337}:1337"
+    volumes:
+      - ./cms:/app
+      - cms-node-modules:/app/node_modules
+      - cms-uploads:/app/public/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1337/admin').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - dogpedia
+
+volumes:
+  db-data:
+  cms-node-modules:
+  cms-uploads:
+
+networks:
+  dogpedia:
+    driver: bridge

@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getBreeds, getCategories, getCategoryAttrs, categoryLabel } from '../../../lib/content';
+import { imageUrl, seoOf } from '../../../lib/strapi';
+import { renderBlocks } from '../../../lib/render';
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(locales.map(async (locale) => {
+    const breeds = await getBreeds(locale);
+    const categories = await getCategories(locale);
+    return breeds.map((breed) => ({
+      params: { locale, slug: breed.slug },
+      props: { locale, breed, categories },
+    }));
+  }));
+  return paths.flat();
+}
+
+interface Props { locale: Locale; breed: any; categories: any[] }
+const { locale, breed, categories } = Astro.props;
+const seo = seoOf(breed);
+const image = imageUrl(breed.cover);
+const groupTitle = categoryLabel(breed, categories);
+const groupSlug = typeof (breed.dog_category ?? breed.category) === 'object'
+  ? (breed.dog_category ?? breed.category)?.slug
+  : (breed.dog_category ?? breed.category);
+const attrs = await getCategoryAttrs(groupSlug || '', locale);
+const temperaments = Array.isArray(breed.temperaments) ? breed.temperaments : [];
+---
+
+<BaseLayout
+  locale={locale}
+  title={breed.title || breed.name}
+  description={breed.description || seo.description}
+  image={image || seo.image}
+  noIndex={seo.noIndex}
+  canonicalUrl={seo.canonical || undefined}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.breeds'), href: localePath(locale, '/breeds/') },
+    { label: breed.title || breed.name },
+  ]}
+>
+  <article class="prose">
+    <header class="panel">
+      <p class="eyebrow">{groupTitle || breed.origin}</p>
+      <h1>{breed.title || breed.name}</h1>
+      <p class="lead">{breed.description}</p>
+      {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+    </header>
+
+    <div class="grid two" style="margin-top: 1.5rem">
+      <section aria-labelledby="facts-heading" class="panel">
+        <h2 id="facts-heading">{t(locale, 'breed.facts')}</h2>
+        <ul class="facts">
+          {breed.origin && <li><span>{t(locale, 'breed.origin')}</span><strong>{breed.origin}</strong></li>}
+          {breed.size && <li><span>{t(locale, 'breed.size')}</span><strong>{breed.size}</strong></li>}
+          {breed.weightKg && <li><span>{t(locale, 'breed.weight')}</span><strong>{breed.weightKg} kg</strong></li>}
+          {breed.heightCm && <li><span>{t(locale, 'breed.height')}</span><strong>{breed.heightCm} cm</strong></li>}
+          {breed.lifeSpan && <li><span>{t(locale, 'breed.lifeSpan')}</span><strong>{breed.lifeSpan}</strong></li>}
+          {typeof breed.energy === 'number' && <li><span>{t(locale, 'picker.energy')}</span><strong>{breed.energy}/5</strong></li>}
+          {typeof breed.goodWithKids === 'boolean' && <li><span>{t(locale, 'picker.kids')}</span><strong>{breed.goodWithKids ? '✓' : '—'}</strong></li>}
+        </ul>
+        {temperaments.length > 0 && (
+          <ul class="tag-list">
+            {temperaments.map((value: string) => <li>{value}</li>)}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="traits-heading" class="panel">
+        <h2 id="traits-heading">{t(locale, 'breed.attributes')}</h2>
+        {attrs.length > 0 ? (
+          <ul class="facts">
+            {attrs.map((attr: any) => <li><span>{attr.name}</span><strong>{attr.value}</strong></li>)}
+          </ul>
+        ) : (
+          <p>{groupTitle}</p>
+        )}
+        {groupSlug && <p style="margin-top: 1rem"><a href={localePath(locale, `/categories/${groupSlug}/`)}>{t(locale, 'nav.categories')} →</a></p>}
+      </section>
+    </div>
+
+    <section aria-labelledby="care-heading">
+      <h2 id="care-heading">{t(locale, 'breed.care')}</h2>
+      <div set:html={renderBlocks(breed.care)} />
+    </section>
+
+    <p><a class="button" href={localePath(locale, `/compare/?a=${encodeURIComponent(breed.slug)}`)}>{t(locale, 'breed.compareLink')}</a></p>
+  </article>
+</BaseLayout>

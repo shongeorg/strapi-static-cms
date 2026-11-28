@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getGuides } from '../../../lib/content';
+import { imageUrl, seoOf } from '../../../lib/strapi';
+import { renderBlocks } from '../../../lib/render';
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(locales.map(async (locale) => {
+    const guides = await getGuides('health', locale);
+    return guides.map((guide) => ({ params: { locale, slug: guide.slug }, props: { locale, guide } }));
+  }));
+  return paths.flat();
+}
+
+interface Props { locale: Locale; guide: any }
+const { locale, guide } = Astro.props;
+const seo = seoOf(guide);
+const image = imageUrl(guide.cover);
+---
+
+<BaseLayout
+  locale={locale}
+  title={guide.title}
+  description={guide.summary || seo.description}
+  image={image || seo.image}
+  noIndex={seo.noIndex}
+  canonicalUrl={seo.canonical || undefined}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.health'), href: localePath(locale, '/health/') },
+    { label: guide.title },
+  ]}
+>
+  <article class="prose">
+    <header>
+      <p class="eyebrow">{guide.severity || t(locale, 'nav.health')}</p>
+      <h1>{guide.title}</h1>
+      {guide.summary && <p class="lead">{guide.summary}</p>}
+      {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+    </header>
+    <div set:html={renderBlocks(guide.body)} />
+    <p class="alert">{t(locale, 'site.footer')}</p>
+  </article>
+</BaseLayout>

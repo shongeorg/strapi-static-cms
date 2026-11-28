@@ -1,0 +1,58 @@
+---
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import { localeSwitch, t, type Locale } from '../lib/i18n';
+import '../styles/global.css';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description?: string;
+  image?: string;
+  breadcrumbs?: { label: string; href?: string }[];
+  noIndex?: boolean;
+  canonicalUrl?: string;
+}
+const { locale, title, description = '', image, breadcrumbs = [], noIndex = false, canonicalUrl } = Astro.props;
+const canonical = canonicalUrl || new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString();
+const alternates = localeSwitch(locale, Astro.url.pathname).map((entry) => ({
+  ...entry,
+  href: new URL(entry.path, Astro.site ?? Astro.url).toString(),
+}));
+const siteTitle = 'Dogpedia';
+const fullTitle = title === siteTitle ? title : `${title} — ${siteTitle}`;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map((entry) => (
+      <link rel="alternate" hreflang={entry.locale} href={entry.href} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={alternates.find((entry) => entry.locale === 'en')?.href ?? canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t(locale, 'nav.skip')}</a>
+    <Header locale={locale} path={Astro.url.pathname} />
+    {breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
+    <main id="main" class="shell">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+  </body>
+</html>

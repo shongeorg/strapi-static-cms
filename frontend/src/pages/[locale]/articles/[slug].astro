@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getArticles } from '../../../lib/content';
+import { imageUrl, seoOf } from '../../../lib/strapi';
+import { renderBlocks } from '../../../lib/render';
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(locales.map(async (locale) => {
+    const articles = await getArticles(locale);
+    return articles.map((article) => ({
+      params: { locale, slug: article.slug },
+      props: { locale, article },
+    }));
+  }));
+  return paths.flat();
+}
+
+interface Props { locale: Locale; article: any }
+const { locale, article } = Astro.props;
+const seo = seoOf(article);
+const image = imageUrl(article.cover);
+---
+
+<BaseLayout
+  locale={locale}
+  title={article.title}
+  description={article.excerpt || seo.description}
+  image={image || seo.image}
+  noIndex={seo.noIndex}
+  canonicalUrl={seo.canonical || undefined}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.articles'), href: localePath(locale, '/articles/') },
+    { label: article.title },
+  ]}
+>
+  <article class="prose">
+    <header>
+      <p class="eyebrow">{t(locale, 'nav.articles')}</p>
+      <h1>{article.title}</h1>
+      {article.excerpt && <p class="lead">{article.excerpt}</p>}
+      {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+    </header>
+    <div set:html={renderBlocks(article.description || article.body)} />
+  </article>
+</BaseLayout>

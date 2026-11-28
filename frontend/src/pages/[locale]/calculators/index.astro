@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getCalculators } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: { locale, calculators: await getCalculators(locale) },
+  })));
+}
+
+interface Props { locale: Locale; calculators: any[] }
+const { locale, calculators } = Astro.props;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'calculators.title')}
+  description={t(locale, 'calculators.subtitle')}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.calculators') },
+  ]}
+>
+  <h1>{t(locale, 'calculators.title')}</h1>
+  <p class="lead">{t(locale, 'calculators.subtitle')}</p>
+  <div class="grid cards">
+    {calculators.map((calculator) => (
+      <ArticleCard article={calculator} locale={locale} section="calculators" />
+    ))}
+  </div>
+</BaseLayout>

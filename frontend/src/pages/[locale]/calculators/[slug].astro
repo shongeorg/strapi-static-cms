@@ -1,0 +1,134 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getCalculators } from '../../../lib/content';
+import { seoOf } from '../../../lib/strapi';
+import { renderBlocks } from '../../../lib/render';
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(locales.map(async (locale) => {
+    const calculators = await getCalculators(locale);
+    return calculators.map((calculator) => ({
+      params: { locale, slug: calculator.slug },
+      props: { locale, calculator },
+    }));
+  }));
+  return paths.flat();
+}
+
+interface Props { locale: Locale; calculator: any }
+const { locale, calculator } = Astro.props;
+const seo = seoOf(calculator);
+const kind = calculator.kind || (calculator.slug?.includes('age') ? 'age' : calculator.slug?.includes('exercise') ? 'exercise' : 'food');
+const low = locale === 'uk' ? 'Низька' : 'Low';
+const moderate = locale === 'uk' ? 'Помірна' : 'Moderate';
+const high = locale === 'uk' ? 'Висока' : 'High';
+---
+
+<BaseLayout
+  locale={locale}
+  title={calculator.title}
+  description={seo.description || calculator.title}
+  noIndex={seo.noIndex}
+  canonicalUrl={seo.canonical || undefined}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.calculators'), href: localePath(locale, '/calculators/') },
+    { label: calculator.title },
+  ]}
+>
+  <article class="prose">
+    <header>
+      <p class="eyebrow">{t(locale, 'nav.calculators')}</p>
+      <h1>{calculator.title}</h1>
+    </header>
+    <div set:html={renderBlocks(calculator.description)} />
+
+    <form class="tool-form panel" id="calculator-form" method="get" aria-labelledby="calculator-heading">
+      <h2 id="calculator-heading" class="visually-hidden">{calculator.title}</h2>
+      {kind === 'food' && (
+        <>
+          <div class="field">
+            <label for="calc-weight">{t(locale, 'calculator.weight')}</label>
+            <input id="calc-weight" name="weight" type="number" min="1" max="120" step="0.5" required inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="calc-activity">{t(locale, 'calculator.activity')}</label>
+            <select id="calc-activity" name="activity">
+              <option value="20">{low}</option>
+              <option value="25" selected>{moderate}</option>
+              <option value="30">{high}</option>
+            </select>
+          </div>
+        </>
+      )}
+      {kind === 'age' && (
+        <div class="field">
+          <label for="calc-birth">{t(locale, 'calculator.birthDate')}</label>
+          <input id="calc-birth" name="birth" type="date" required />
+        </div>
+      )}
+      {kind === 'exercise' && (
+        <>
+          <div class="field">
+            <label for="calc-weight">{t(locale, 'calculator.weight')}</label>
+            <input id="calc-weight" name="weight" type="number" min="1" max="120" step="0.5" required inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="calc-activity">{t(locale, 'calculator.activity')}</label>
+            <select id="calc-activity" name="activity">
+              <option value="1">{low}</option>
+              <option value="3" selected>{moderate}</option>
+              <option value="5">{high}</option>
+            </select>
+          </div>
+        </>
+      )}
+      <div class="field"><button class="button" type="submit">{t(locale, 'action.calculate')}</button></div>
+    </form>
+
+    <p class="result" id="calculator-result" aria-live="polite">{t(locale, 'calculator.result')}: —</p>
+    <p class="hint">{t(locale, 'site.footer')}</p>
+  </article>
+</BaseLayout>
+
+<script is:inline define:vars={{ kind, resultLabel: t(locale, 'calculator.result'), units: { grams: locale === 'uk' ? 'г/день' : 'g/day', years: locale === 'uk' ? 'років' : 'years', minutes: locale === 'uk' ? 'хв/день' : 'min/day' } }}>
+  (() => {
+    const form = document.querySelector('#calculator-form');
+    const output = document.querySelector('#calculator-result');
+    if (!form || !output) return;
+
+    const calculate = () => {
+      if (kind === 'food') {
+        const weight = Number(document.querySelector('#calc-weight').value);
+        const factor = Number(document.querySelector('#calc-activity').value);
+        if (!weight || weight <= 0) return;
+        output.textContent = `${resultLabel}: ${Math.round(weight * factor)} ${units.grams}`;
+        return;
+      }
+      if (kind === 'age') {
+        const value = document.querySelector('#calc-birth').value;
+        if (!value) return;
+        const born = new Date(`${value}T00:00:00`);
+        if (Number.isNaN(born.getTime()) || born > new Date()) return;
+        const years = (Date.now() - born.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+        let human;
+        if (years <= 1) human = years * 15;
+        else if (years <= 2) human = 15 + (years - 1) * 9;
+        else human = 24 + (years - 2) * 5;
+        output.textContent = `${resultLabel}: ${Math.round(human)} ${units.years} (≈ ${years.toFixed(1)} ${units.years})`;
+        return;
+      }
+      const weight = Number(document.querySelector('#calc-weight').value);
+      const energy = Number(document.querySelector('#calc-activity').value);
+      if (!weight || weight <= 0) return;
+      const minutes = Math.max(30, Math.min(180, Math.round(weight * 1.2 + energy * 20)));
+      output.textContent = `${resultLabel}: ${minutes} ${units.minutes}`;
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      calculate();
+    });
+  })();
+</script>

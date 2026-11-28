@@ -1,0 +1,40 @@
+name: dogpedia-prod
+
+services:
+  db:
+    restart: always
+    ports: !override []
+
+  cms:
+    build:
+      target: production
+    restart: always
+    environment:
+      NODE_ENV: production
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: dogpedia-db
+    ports: !override ["127.0.0.1:1337:1337"]
+    volumes: !override
+      - cms-uploads:/app/public/uploads
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: dogpedia-nginx
+    restart: always
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./docker/certs:/etc/nginx/certs:ro
+      - nginx-logs:/var/log/nginx
+    depends_on:
+      cms:
+        condition: service_healthy
+    networks:
+      - dogpedia
+
+volumes:
+  nginx-logs:

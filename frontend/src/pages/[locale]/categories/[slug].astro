@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import BreedCard from '../../../components/BreedCard.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getCategories, getBreeds, getCategoryAttrs, categoryLabel } from '../../../lib/content';
+import { seoOf } from '../../../lib/strapi';
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(locales.map(async (locale) => {
+    const categories = await getCategories(locale);
+    const breeds = await getBreeds(locale);
+    return categories.map((category) => ({
+      params: { locale, slug: category.slug },
+      props: { locale, category, categories, breeds },
+    }));
+  }));
+  return paths.flat();
+}
+
+interface Props { locale: Locale; category: any; categories: any[]; breeds: any[] }
+const { locale, category, categories, breeds } = Astro.props;
+const seo = seoOf(category);
+const inGroup = breeds.filter((breed) => categoryLabel(breed, categories) === category.title);
+const attrs = await getCategoryAttrs(category.slug, locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={category.title}
+  description={category.description || seo.description}
+  noIndex={seo.noIndex}
+  canonicalUrl={seo.canonical || undefined}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.categories'), href: localePath(locale, '/categories/') },
+    { label: category.title },
+  ]}
+>
+  <header class="panel">
+    <p class="eyebrow">{t(locale, 'nav.categories')}</p>
+    <h1>{category.title}</h1>
+    <p class="lead">{category.description}</p>
+  </header>
+
+  {attrs.length > 0 && (
+    <section aria-labelledby="traits-heading">
+      <h2 id="traits-heading">{t(locale, 'breed.attributes')}</h2>
+      <ul class="facts">
+        {attrs.map((attr: any) => <li><span>{attr.name}</span><strong>{attr.value}</strong></li>)}
+      </ul>
+    </section>
+  )}
+
+  <h2>{t(locale, 'nav.breeds')} ({inGroup.length})</h2>
+  <div class="grid cards">
+    {inGroup.map((breed) => <BreedCard breed={breed} locale={locale} categoryTitle={category.title} />)}
+  </div>
+</BaseLayout>

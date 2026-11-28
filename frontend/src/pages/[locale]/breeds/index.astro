@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import BreedCard from '../../../components/BreedCard.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getBreeds, getCategories, categoryLabel } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: { locale, breeds: await getBreeds(locale), categories: await getCategories(locale) },
+  })));
+}
+
+interface Props { locale: Locale; breeds: any[]; categories: any[] }
+const { locale, breeds, categories } = Astro.props;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'breeds.title')}
+  description={t(locale, 'breeds.subtitle')}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.breeds') },
+  ]}
+>
+  <h1>{t(locale, 'breeds.title')}</h1>
+  <p class="lead">{t(locale, 'breeds.subtitle')}</p>
+
+  <search>
+    <form class="filters" method="get" id="breed-filters" aria-labelledby="filter-heading">
+      <h2 id="filter-heading" class="visually-hidden">{t(locale, 'action.filter')}</h2>
+      <div class="field">
+        <label for="breed-search">{t(locale, 'breeds.searchLabel')}</label>
+        <input type="search" id="breed-search" name="q" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="breed-group">{t(locale, 'breeds.groupLabel')}</label>
+        <select id="breed-group" name="group">
+          <option value="">{t(locale, 'breeds.allGroups')}</option>
+          {categories.map((category) => <option value={category.slug}>{category.title}</option>)}
+        </select>
+      </div>
+    </form>
+  </search>
+
+  <p id="breed-count" aria-live="polite">{t(locale, 'breeds.count', { count: breeds.length })}</p>
+  <div class="grid cards" id="breed-grid">
+    {breeds.map((breed) => (
+      <BreedCard breed={breed} locale={locale} categoryTitle={categoryLabel(breed, categories)} />
+    ))}
+  </div>
+  <p class="empty-state" id="breed-empty" hidden>{t(locale, 'breeds.empty')}</p>
+</BaseLayout>
+
+<script is:inline define:vars={{ countText: t(locale, 'breeds.count') }}>
+  (() => {
+    const search = document.querySelector('#breed-search');
+    const group = document.querySelector('#breed-group');
+    const count = document.querySelector('#breed-count');
+    const empty = document.querySelector('#breed-empty');
+    const cards = Array.from(document.querySelectorAll('#breed-grid > article'));
+    if (!search || !group || !count || !empty) return;
+
+    const groupOf = (card) => {
+      const label = card.querySelector('.eyebrow')?.textContent?.trim() || '';
+      const matched = Array.from(group.options).find((option) => option.textContent.trim() === label);
+      return matched ? matched.value : '';
+    };
+
+    const apply = () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      const selected = group.value;
+      let visible = 0;
+      cards.forEach((card) => {
+        const text = card.textContent.toLocaleLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        const matchesGroup = !selected || groupOf(card) === selected;
+        const show = matchesQuery && matchesGroup;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      count.textContent = countText.replace('{count}', String(visible));
+      empty.hidden = visible !== 0;
+    };
+
+    search.addEventListener('input', apply);
+    group.addEventListener('change', apply);
+  })();
+</script>

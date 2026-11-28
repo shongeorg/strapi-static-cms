@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../../../components/BaseLayout.astro';
+import { locales, t, localePath, type Locale } from '../../../lib/i18n';
+import { getGlossary } from '../../../lib/content';
+import { renderBlocks } from '../../../lib/render';
+
+export async function getStaticPaths() {
+  return Promise.all(locales.map(async (locale) => ({
+    params: { locale },
+    props: { locale, terms: await getGlossary(locale) },
+  })));
+}
+
+interface Props { locale: Locale; terms: any[] }
+const { locale, terms } = Astro.props;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'glossary.title')}
+  description={t(locale, 'glossary.subtitle')}
+  breadcrumbs={[
+    { label: t(locale, 'nav.home'), href: localePath(locale, '/') },
+    { label: t(locale, 'nav.glossary') },
+  ]}
+>
+  <h1>{t(locale, 'glossary.title')}</h1>
+  <p class="lead">{t(locale, 'glossary.subtitle')}</p>
+
+  <search>
+    <form class="filters" method="get" aria-labelledby="glossary-search-label">
+      <div class="field">
+        <label id="glossary-search-label" for="term-search">{t(locale, 'action.search')}</label>
+        <input type="search" id="term-search" name="q" autocomplete="off" />
+      </div>
+    </form>
+  </search>
+
+  <div class="grid two" id="term-grid">
+    {terms.map((term) => (
+      <section class="panel term" data-term={term.slug}>
+        <h2>{term.term}</h2>
+        <div set:html={renderBlocks(term.definition)} />
+      </section>
+    ))}
+  </div>
+  <p class="empty-state" id="term-empty" hidden>{t(locale, 'breeds.empty')}</p>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const input = document.querySelector('#term-search');
+    const empty = document.querySelector('#term-empty');
+    const terms = Array.from(document.querySelectorAll('.term'));
+    if (!input || !empty) return;
+    input.addEventListener('input', () => {
+      const query = input.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      terms.forEach((term) => {
+        const show = !query || term.textContent.toLocaleLowerCase().includes(query);
+        term.hidden = !show;
+        if (show) visible += 1;
+      });
+      empty.hidden = visible !== 0;
+    });
+  })();
+</script>

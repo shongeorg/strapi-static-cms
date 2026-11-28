@@ -1,0 +1,23 @@
+---
+import { t, type Locale, localeSwitch } from '../lib/i18n';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const languages = localeSwitch(locale, Astro.url.pathname);
+---
+
+<footer class="site-footer">
+  <div class="shell footer-inner">
+    <p>{t(locale, 'site.footer')}</p>
+    <div class="footer-links">
+      {languages.map((entry) => (
+        <a
+          href={entry.path}
+          lang={entry.locale}
+          hreflang={entry.locale}
+          aria-label={`${entry.locale.toUpperCase()} — ${entry.locale === 'en' ? 'English version' : 'Українська версія'}`}
+        >{entry.locale.toUpperCase()}</a>
+      ))}
+    </div>
+    <p class="footer-note">{t(locale, 'site.updated')}</p>
+  </div>
+</footer>
